@@ -1,0 +1,1444 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="旅の友">
+<meta name="theme-color" content="#1A1A2E">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>旅の友 🌸</title>
+
+<!-- ★ 在此填入你的 Google Apps Script Web App 網址 -->
+<script>
+  const API_URL = "https://script.google.com/macros/s/AKfycbxywCMhQIAnyU_65a-yiZRug-tGhg-E5fStVZIwfrqb5PQLS12Rx2V2V9_Gaxn9_VSw3g/exec";
+</script>
+
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+<style>
+/* ===== RESET & VARS ===== */
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --sakura:#E8A0B4;--sakura-dk:#C97090;--sakura-lt:#FAEEF3;
+  --ink:#1A1A2E;--ink-mid:#3D3D5C;--ink-lt:#7B7B9A;
+  --matcha:#4A7C59;--matcha-lt:#E8F4EC;
+  --gold:#B8860B;--gold-lt:#FFF8E1;
+  --sky:#3A7BD5;--sky-lt:#E8F0FE;
+  --danger:#D63030;--danger-lt:#FEECEC;
+  --bg:#FAFAF8;--card:#FFFFFF;--border:#E8E8E8;
+  --shadow:0 2px 12px rgba(0,0,0,.08);
+  --nav-h:64px;
+  --rate:0.21;
+}
+html,body{height:100%;overflow:hidden}
+body{font-family:'Noto Sans TC',sans-serif;background:var(--bg);color:var(--ink);display:flex;justify-content:center}
+#root{width:100%;max-width:430px;height:100vh;display:flex;flex-direction:column;position:relative;overflow:hidden;background:var(--bg)}
+
+/* ===== LOADING ===== */
+#loading{position:fixed;inset:0;background:linear-gradient(160deg,#1A1A2E,#3D1A4E,#C97090);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999;color:white}
+.load-logo{font-family:'DM Serif Display',serif;font-size:52px;text-align:center;margin-bottom:8px;animation:fadeIn .6s ease}
+.load-spin{width:28px;height:28px;border:2px solid rgba(255,255,255,.2);border-top-color:white;border-radius:50%;animation:spin 1s linear infinite;margin-top:24px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+/* ===== SCREENS ===== */
+.screen{display:none;flex-direction:column;height:100vh;overflow:hidden}
+.screen.active{display:flex}
+
+/* LOGIN */
+#s-login{background:linear-gradient(160deg,#1A1A2E 0%,#3D1A4E 55%,#C97090 100%);align-items:center;justify-content:center;padding:32px;color:white;overflow-y:auto}
+.login-logo{font-family:'DM Serif Display',serif;font-size:56px;text-align:center;line-height:1.1;margin-bottom:6px}
+.login-tagline{font-size:13px;opacity:.55;text-align:center;margin-bottom:40px;letter-spacing:.5px}
+.member-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;margin-bottom:24px}
+.member-tile{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:20px 12px;display:flex;flex-direction:column;align-items:center;gap:10px;cursor:pointer;transition:all .2s;backdrop-filter:blur(10px)}
+.member-tile:active{transform:scale(.95);background:rgba(255,255,255,.18)}
+.member-tile-emoji{font-size:36px;width:60px;height:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.12)}
+.member-tile-name{font-size:15px;font-weight:700;color:white}
+.member-tile-role{font-size:11px;opacity:.55;color:white}
+.login-pills{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:32px}
+.l-pill{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.15);border-radius:20px;padding:5px 14px;font-size:12px;color:rgba(255,255,255,.8)}
+
+/* TOPBAR */
+.topbar{background:var(--card);padding:12px 16px 10px;border-bottom:1px solid var(--border);flex-shrink:0;position:relative;z-index:10}
+.topbar-row{display:flex;align-items:center;justify-content:space-between}
+.topbar-title{font-family:'DM Serif Display',serif;font-size:20px;color:var(--ink)}
+.topbar-sub{font-size:11px;color:var(--ink-lt);margin-top:1px}
+.avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--sakura),var(--sakura-dk));display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;flex-shrink:0}
+
+/* SCROLLABLE CONTENT */
+.content{flex:1;overflow-y:auto;overflow-x:hidden;padding:14px 16px;padding-bottom:80px;-webkit-overflow-scrolling:touch}
+
+/* BOTTOM NAV */
+.bot-nav{position:absolute;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--border);display:flex;padding:6px 0 max(env(safe-area-inset-bottom),8px);flex-shrink:0;z-index:20}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 2px;border:none;background:none;cursor:pointer;font-family:'Noto Sans TC',sans-serif;transition:all .15s}
+.nav-btn i{font-size:19px;color:var(--ink-lt);transition:all .15s}
+.nav-btn span{font-size:10px;color:var(--ink-lt);transition:all .15s}
+.nav-btn.active i{color:var(--sakura-dk);font-size:21px}
+.nav-btn.active span{color:var(--sakura-dk);font-weight:700}
+
+/* CARDS */
+.card{background:var(--card);border-radius:16px;border:1px solid var(--border);padding:16px;margin-bottom:12px;box-shadow:var(--shadow)}
+.card-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.card-t{font-size:12px;font-weight:700;color:var(--ink-lt);text-transform:uppercase;letter-spacing:.5px}
+.more-link{font-size:12px;color:var(--sakura-dk);cursor:pointer;background:none;border:none;font-family:'Noto Sans TC',sans-serif}
+
+/* HERO */
+.hero{background:linear-gradient(145deg,#1A1A2E 0%,#3D1A4E 50%,#C97090 100%);border-radius:20px;padding:20px;margin-bottom:12px;color:white;position:relative;overflow:hidden}
+.hero::before{content:'🌸';position:absolute;right:-10px;top:-10px;font-size:90px;opacity:.12;line-height:1}
+.hero-time{font-size:44px;font-family:'DM Serif Display',serif;line-height:1}
+.hero-datetxt{font-size:12px;opacity:.65;margin-top:3px;margin-bottom:18px}
+.hero-now-badge{font-size:10px;background:rgba(255,255,255,.2);border-radius:20px;display:inline-block;padding:3px 10px;margin-bottom:6px}
+.hero-now-title{font-size:19px;font-weight:700}
+.hero-now-loc{font-size:12px;opacity:.6;margin-top:3px;display:flex;align-items:center;gap:4px}
+.hero-next-box{margin-top:14px;background:rgba(255,255,255,.1);border-radius:12px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between}
+.hero-next-label{font-size:10px;opacity:.55}
+.hero-next-name{font-size:13px;font-weight:600}
+.hero-next-time{font-size:13px;opacity:.65}
+
+/* STATUS PILLS */
+.pills{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:20px;font-size:12px;font-weight:500}
+.pill-g{background:var(--matcha-lt);color:var(--matcha)}
+.pill-p{background:var(--sakura-lt);color:var(--sakura-dk)}
+.pill-b{background:var(--sky-lt);color:var(--sky)}
+.pill-y{background:var(--gold-lt);color:var(--gold)}
+
+/* CALC */
+.calc-card{background:linear-gradient(135deg,var(--ink) 0%,var(--ink-mid) 100%);border-radius:16px;padding:16px;color:white;margin-bottom:12px}
+.calc-label{font-size:11px;opacity:.45;margin-bottom:5px}
+.calc-inputs{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:end;margin-bottom:10px}
+.calc-inp{width:100%;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:9px 10px;font-size:17px;font-weight:600;color:white;font-family:'Noto Sans TC',sans-serif}
+.calc-inp::placeholder{color:rgba(255,255,255,.25)}
+.calc-arrow{font-size:16px;opacity:.4;padding-bottom:9px;text-align:center}
+.calc-result{background:rgba(255,255,255,.08);border-radius:10px;padding:12px;display:flex;justify-content:space-between;align-items:center}
+.calc-result-val{font-size:20px;font-weight:700;color:var(--sakura)}
+.calc-result-label{font-size:11px;opacity:.45}
+.rate-row{display:flex;align-items:center;gap:10px;margin-top:8px}
+.rate-row input[type=range]{flex:1;accent-color:var(--sakura)}
+.rate-txt{font-size:11px;opacity:.35;white-space:nowrap}
+
+/* TIMELINE */
+.tl-wrap{display:flex;gap:10px;margin-bottom:2px}
+.tl-time{width:46px;text-align:right;font-size:12px;color:var(--ink-lt);padding-top:4px;flex-shrink:0}
+.tl-mid{display:flex;flex-direction:column;align-items:center;width:18px;flex-shrink:0}
+.tl-dot{width:10px;height:10px;border-radius:50%;background:var(--border);margin-top:5px;flex-shrink:0}
+.tl-dot.now{background:var(--sakura-dk);box-shadow:0 0 0 3px var(--sakura-lt)}
+.tl-dot.done{background:var(--matcha)}
+.tl-vline{width:2px;background:var(--border);flex:1;margin-top:2px;min-height:18px}
+.tl-body{flex:1;padding-bottom:14px}
+.tl-title{font-size:14px;font-weight:500}
+.tl-sub{font-size:12px;color:var(--ink-lt);margin-top:2px}
+.tl-tag{display:inline-flex;align-items:center;gap:3px;font-size:10px;border-radius:20px;padding:2px 8px;margin-top:5px}
+.tag-food{background:var(--gold-lt);color:var(--gold)}
+.tag-sight{background:var(--sky-lt);color:var(--sky)}
+.tag-transport{background:var(--matcha-lt);color:var(--matcha)}
+.tag-hotel{background:var(--sakura-lt);color:var(--sakura-dk)}
+
+/* EXPENSE */
+.exp-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)}
+.exp-row:last-child{border-bottom:none}
+.exp-ico{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0}
+.exp-info{flex:1}
+.exp-name{font-size:14px;font-weight:500}
+.exp-sub{font-size:11px;color:var(--ink-lt)}
+.exp-amt{text-align:right}
+.exp-jpy{font-size:14px;font-weight:600}
+.exp-twd{font-size:11px;color:var(--ink-lt)}
+.exp-del{background:var(--danger-lt);color:var(--danger);border:none;border-radius:8px;padding:4px 8px;font-size:11px;cursor:pointer;margin-left:4px}
+.total-row{display:flex;justify-content:space-between;padding:12px 0 0;border-top:2px solid var(--border);margin-top:4px}
+.total-lbl{font-size:14px;font-weight:700}
+.total-val{font-size:18px;font-weight:700;color:var(--sakura-dk)}
+
+/* BUDGET BAR */
+.bdg-bar{margin-bottom:12px}
+.bdg-top{display:flex;justify-content:space-between;margin-bottom:5px}
+.bdg-lbl{font-size:12px;font-weight:500}
+.bdg-val{font-size:12px;color:var(--ink-lt)}
+.bdg-track{height:6px;background:var(--border);border-radius:4px;overflow:hidden}
+.bdg-fill{height:100%;border-radius:4px;transition:width .5s ease}
+
+/* PLACE CARD */
+.place-card{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
+.place-card:last-child{border-bottom:none}
+.place-ico{width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+.place-name{font-size:14px;font-weight:600}
+.place-area{font-size:11px;color:var(--ink-lt);margin-top:1px}
+.place-stars{display:flex;align-items:center;gap:4px;margin-top:4px}
+.place-tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px}
+.place-tag{font-size:10px;background:var(--bg);border:1px solid var(--border);border-radius:20px;padding:2px 8px;color:var(--ink-mid)}
+.place-acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.btn-map{background:var(--sky-lt);color:var(--sky);border:none;border-radius:8px;padding:5px 10px;font-size:11px;cursor:pointer;display:flex;align-items:center;gap:4px;font-family:'Noto Sans TC',sans-serif}
+.btn-add{background:var(--matcha-lt);color:var(--matcha);border:none;border-radius:8px;padding:5px 10px;font-size:11px;cursor:pointer;font-family:'Noto Sans TC',sans-serif}
+.btn-del{background:var(--danger-lt);color:var(--danger);border:none;border-radius:8px;padding:5px 10px;font-size:11px;cursor:pointer;font-family:'Noto Sans TC',sans-serif}
+
+/* PACKING */
+.pack-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)}
+.pack-row:last-child{border-bottom:none}
+.pack-chk{width:22px;height:22px;border-radius:6px;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;transition:all .15s}
+.pack-chk.on{background:var(--matcha);border-color:var(--matcha)}
+.pack-lbl{font-size:14px;flex:1}
+.pack-lbl.done{text-decoration:line-through;color:var(--ink-lt)}
+
+/* TABS */
+.tabs{display:flex;gap:3px;background:var(--border);border-radius:12px;padding:3px;margin-bottom:14px;flex-shrink:0}
+.tab-btn{flex:1;padding:7px 4px;border:none;background:none;border-radius:9px;font-size:12px;font-weight:500;color:var(--ink-lt);cursor:pointer;transition:all .15s;font-family:'Noto Sans TC',sans-serif;white-space:nowrap}
+.tab-btn.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+
+/* BUTTONS */
+.btn{border:none;border-radius:12px;padding:10px 16px;font-family:'Noto Sans TC',sans-serif;font-size:13px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all .15s}
+.btn:active{transform:scale(.97)}
+.btn-pk{background:var(--sakura-dk);color:white}
+.btn-gh{background:var(--border);color:var(--ink-mid)}
+.btn-sm{padding:7px 12px;font-size:12px;border-radius:10px}
+.btn-block{width:100%;justify-content:center;margin-top:8px}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;display:none;align-items:flex-end;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal-box{background:var(--card);border-radius:24px 24px 0 0;width:100%;max-width:430px;padding:20px;max-height:85vh;overflow-y:auto}
+.modal-handle{width:36px;height:4px;background:var(--border);border-radius:4px;margin:0 auto 16px}
+.modal-title{font-size:16px;font-weight:700;margin-bottom:16px}
+.form-grp{margin-bottom:12px}
+.form-lbl{font-size:12px;font-weight:600;color:var(--ink-mid);margin-bottom:4px;display:block}
+.form-inp{width:100%;background:var(--bg);border:1.5px solid var(--border);border-radius:10px;padding:10px 12px;font-size:14px;font-family:'Noto Sans TC',sans-serif;color:var(--ink)}
+.form-inp:focus{outline:none;border-color:var(--sakura-dk)}
+.form-row{display:flex;gap:8px}
+.form-row .form-grp{flex:1}
+.modal-acts{display:flex;gap:8px;margin-top:16px}
+.modal-acts .btn{flex:1;justify-content:center}
+
+/* NOTICE */
+.notice{background:var(--gold-lt);border:1px solid #E8C84A;border-radius:12px;padding:10px 14px;font-size:12px;color:var(--gold);margin-bottom:12px;display:flex;gap:8px}
+
+/* INFO BOX */
+.info-box{border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.info-box-t{font-size:12px;font-weight:700;margin-bottom:4px}
+.info-box-c{font-size:13px;line-height:1.6}
+
+/* SECTION HEAD */
+.sec-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.sec-title{font-size:16px;font-weight:700}
+.sec-action{font-size:12px;color:var(--sakura-dk);cursor:pointer;background:none;border:none;font-family:'Noto Sans TC',sans-serif}
+
+/* TOAST */
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%) translateY(10px);background:var(--ink);color:white;border-radius:12px;padding:10px 20px;font-size:13px;z-index:500;opacity:0;transition:all .3s;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* EMPTY */
+.empty{text-align:center;padding:32px 16px;color:var(--ink-lt)}
+.empty i{font-size:40px;opacity:.25;display:block;margin-bottom:10px}
+
+/* SUICA CARD */
+.suica-display{background:linear-gradient(135deg,#1A6B3C,#2E9E5B);border-radius:16px;padding:16px;color:white;margin-bottom:12px;position:relative;overflow:hidden}
+.suica-display::after{content:'SUICA';position:absolute;right:-10px;bottom:-8px;font-size:48px;font-weight:900;opacity:.08;letter-spacing:-2px}
+</style>
+</head>
+<body>
+<div id="root">
+
+<!-- LOADING -->
+<div id="loading">
+  <div class="load-logo">🌸<br>旅の友</div>
+  <div style="font-size:13px;opacity:.5;margin-top:6px">正在連接資料...</div>
+  <div class="load-spin"></div>
+</div>
+
+<!-- LOGIN SCREEN -->
+<div class="screen" id="s-login">
+  <div class="login-logo">🌸<br>旅の友</div>
+  <div class="login-tagline">日本旅遊行程規劃</div>
+  <div class="login-pills">
+    <span class="l-pill">📅 行程管理</span>
+    <span class="l-pill">🍜 餐廳推薦</span>
+    <span class="l-pill">💴 匯率換算</span>
+    <span class="l-pill">🛍️ 逛街清單</span>
+    <span class="l-pill">💰 即時記帳</span>
+  </div>
+  <div style="font-size:13px;opacity:.5;margin-bottom:14px;text-align:center">選擇你是誰</div>
+  <div class="member-grid" id="memberGrid">
+    <!-- 動態產生 -->
+  </div>
+  <div style="font-size:11px;opacity:.3;text-align:center">資料儲存於管理員的 Google Sheets</div>
+</div>
+
+<!-- HOME SCREEN -->
+<div class="screen" id="s-home">
+  <div class="topbar">
+    <div class="topbar-row">
+      <div>
+        <div class="topbar-title">旅の友 🌸</div>
+        <div class="topbar-sub" id="topDateStr"></div>
+      </div>
+      <div class="avatar" id="userEmoji" onclick="confirmLogout()">👤</div>
+    </div>
+  </div>
+  <div class="content">
+
+    <div class="hero">
+      <div class="hero-time" id="heroTime">00:00</div>
+      <div class="hero-datetxt" id="heroDayTxt"></div>
+      <div>
+        <div class="hero-now-badge">📍 現在行程</div>
+        <div class="hero-now-title" id="heroNowTitle">載入中...</div>
+        <div class="hero-now-loc" id="heroNowLoc"><i class="fas fa-map-marker-alt" style="font-size:10px"></i><span></span></div>
+      </div>
+      <div class="hero-next-box" id="heroNextBox" style="display:none">
+        <div>
+          <div class="hero-next-label">下一站</div>
+          <div class="hero-next-name" id="heroNextName"></div>
+        </div>
+        <div class="hero-next-time" id="heroNextTime"></div>
+      </div>
+    </div>
+
+    <div class="pills" id="homePills">
+      <span class="pill pill-g"><i class="fas fa-plane"></i> <span id="tripStatus">旅行中</span></span>
+      <span class="pill pill-p"><i class="fas fa-calendar-day"></i> <span id="dayStatus">第 - 天</span></span>
+      <span class="pill pill-b"><i class="fas fa-yen-sign"></i> <span id="totalSpent">¥0 已花費</span></span>
+    </div>
+
+    <!-- QUICK CALC -->
+    <div class="calc-card">
+      <div class="calc-label">💴 即時匯率換算</div>
+      <div class="calc-inputs">
+        <div>
+          <div class="calc-label">日圓 ¥</div>
+          <input class="calc-inp" type="number" id="jpyInp" placeholder="0" oninput="calcFromJPY()">
+        </div>
+        <div class="calc-arrow">→</div>
+        <div>
+          <div class="calc-label">台幣 NT$</div>
+          <input class="calc-inp" type="number" id="twdInp" placeholder="0" oninput="calcFromTWD()">
+        </div>
+      </div>
+      <div class="calc-result">
+        <div>
+          <div class="calc-result-label">換算結果</div>
+          <div class="calc-result-val" id="calcResultTxt">輸入金額</div>
+        </div>
+        <div style="text-align:right">
+          <div class="calc-label">¥100 = NT$<span id="rateShow">21</span></div>
+        </div>
+      </div>
+      <div class="rate-row">
+        <span class="rate-txt">匯率</span>
+        <input type="range" min="0.18" max="0.24" step="0.001" value="0.21" id="rateSlider" oninput="updateRate(this.value)">
+        <span class="rate-txt" id="rateVal">0.210</span>
+      </div>
+    </div>
+
+    <!-- TODAY EXPENSES -->
+    <div class="card">
+      <div class="card-hd">
+        <span class="card-t">今日花費</span>
+        <button class="more-link" onclick="goTab('account')">查看明細 →</button>
+      </div>
+      <div id="homeExpList"><div class="empty" style="padding:12px"><i class="fas fa-receipt"></i><p style="font-size:12px">今日尚無花費記錄</p></div></div>
+      <button class="btn btn-pk btn-sm btn-block" onclick="openModal('expense')"><i class="fas fa-plus"></i> 記一筆</button>
+    </div>
+
+    <!-- TODAY SCHEDULE PREVIEW -->
+    <div class="card">
+      <div class="card-hd">
+        <span class="card-t">今日行程</span>
+        <button class="more-link" onclick="goTab('schedule')">全部 →</button>
+      </div>
+      <div id="homeSched"><div class="empty" style="padding:12px"><i class="fas fa-calendar"></i><p style="font-size:12px">行程載入中</p></div></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- SCHEDULE SCREEN -->
+<div class="screen" id="s-schedule">
+  <div class="topbar">
+    <div class="topbar-row">
+      <div><div class="topbar-title">詳細行程</div><div class="topbar-sub" id="schedSubtitle">行程表</div></div>
+      <button class="btn btn-pk btn-sm" onclick="openModal('schedule')"><i class="fas fa-plus"></i>新增</button>
+    </div>
+  </div>
+  <div style="padding:10px 16px 0;flex-shrink:0">
+    <div class="tabs" id="dayTabs"></div>
+  </div>
+  <div class="content" style="padding-top:0">
+    <div id="schedContent"></div>
+  </div>
+</div>
+
+<!-- ACCOUNT SCREEN -->
+<div class="screen" id="s-account">
+  <div class="topbar">
+    <div class="topbar-row">
+      <div><div class="topbar-title">記帳明細</div><div class="topbar-sub" id="budgetSub">個人記帳</div></div>
+      <button class="btn btn-pk btn-sm" onclick="openModal('expense')"><i class="fas fa-plus"></i>新增</button>
+    </div>
+  </div>
+  <div class="content">
+
+    <!-- OVERVIEW -->
+    <div class="card" style="background:linear-gradient(135deg,var(--ink),var(--ink-mid));color:white;border:none">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px">
+        <div>
+          <div style="font-size:11px;opacity:.45">預算</div>
+          <div style="font-size:28px;font-weight:700" id="budgetTotal">¥0</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:11px;opacity:.45">剩餘</div>
+          <div style="font-size:20px;font-weight:600;color:var(--sakura)" id="budgetLeft">¥0</div>
+        </div>
+      </div>
+      <div style="background:rgba(255,255,255,.12);border-radius:6px;height:8px;overflow:hidden">
+        <div id="budgetBar" style="width:0%;height:100%;background:var(--sakura);border-radius:6px;transition:width .5s"></div>
+      </div>
+      <div style="font-size:11px;opacity:.35;margin-top:6px" id="budgetBarTxt">已花費 0%</div>
+    </div>
+
+    <!-- BY CATEGORY -->
+    <div class="card" id="categoryBreakdown">
+      <div class="card-hd"><span class="card-t">分類統計</span></div>
+    </div>
+
+    <!-- LIST -->
+    <div class="sec-hd"><span class="sec-title">所有花費</span><button class="sec-action" onclick="openModal('expense')">+ 新增</button></div>
+    <div class="card" id="expenseList">
+      <div class="empty"><i class="fas fa-receipt"></i><p>尚無花費記錄<br>點右上角新增</p></div>
+    </div>
+
+    <div style="background:var(--sky-lt);border-radius:12px;padding:12px 14px;font-size:12px;color:var(--sky);margin-bottom:12px">
+      <i class="fas fa-info-circle"></i> 預算設定：修改 <code>CONFIG.BUDGET</code> 於 <code>app.js</code>
+    </div>
+
+  </div>
+</div>
+
+<!-- RESTAURANT SCREEN -->
+<div class="screen" id="s-restaurant">
+  <div class="topbar">
+    <div class="topbar-row">
+      <div><div class="topbar-title">餐廳選擇</div><div class="topbar-sub">推薦 + 個人清單</div></div>
+      <button class="btn btn-pk btn-sm" onclick="openModal('restaurant')"><i class="fas fa-plus"></i>新增</button>
+    </div>
+  </div>
+  <div style="padding:10px 16px 0;flex-shrink:0">
+    <div class="tabs">
+      <button class="tab-btn on" onclick="switchRestTab('rec',this)">共用推薦</button>
+      <button class="tab-btn" onclick="switchRestTab('my',this)">我的清單</button>
+    </div>
+  </div>
+  <div class="content" style="padding-top:0" id="restContent"></div>
+</div>
+
+<!-- SHOPPING SCREEN -->
+<div class="screen" id="s-shopping">
+  <div class="topbar">
+    <div class="topbar-row">
+      <div><div class="topbar-title">逛街景點</div><div class="topbar-sub">景點 + 購物 + 體驗</div></div>
+      <button class="btn btn-pk btn-sm" onclick="openModal('spot')"><i class="fas fa-plus"></i>新增</button>
+    </div>
+  </div>
+  <div style="padding:10px 16px 0;flex-shrink:0">
+    <div class="tabs">
+      <button class="tab-btn on" onclick="switchSpotTab('rec',this)">共用推薦</button>
+      <button class="tab-btn" onclick="switchSpotTab('my',this)">我的清單</button>
+    </div>
+  </div>
+  <div class="content" style="padding-top:0" id="spotContent"></div>
+</div>
+
+<!-- MORE SCREEN -->
+<div class="screen" id="s-more">
+  <div class="topbar">
+    <div class="topbar-row">
+      <div><div class="topbar-title">更多功能</div><div class="topbar-sub">工具 · 資訊 · 打包</div></div>
+      <div class="avatar" id="userEmojiMore">👤</div>
+    </div>
+  </div>
+  <div class="content">
+
+    <!-- SUICA -->
+    <div class="sec-hd"><span class="sec-title">🚇 西瓜卡記錄</span><button class="sec-action" onclick="openModal('suica')">+ 新增</button></div>
+    <div class="suica-display">
+      <div style="font-size:11px;opacity:.5;margin-bottom:4px">估計餘額（手動維護）</div>
+      <div style="font-size:32px;font-weight:700" id="suicaBalance">¥5,000</div>
+      <div style="font-size:11px;opacity:.45;margin-top:4px">上次更新：今日</div>
+    </div>
+    <div class="card" id="suicaList">
+      <div class="empty"><i class="fas fa-train"></i><p>尚無記錄</p></div>
+    </div>
+
+    <!-- PACKING -->
+    <div class="sec-hd"><span class="sec-title">🧳 打包清單</span><span class="sec-action" id="packProgress">0/0</span></div>
+    <div class="card">
+      <div id="packList"><div class="empty"><i class="fas fa-box"></i><p>載入中</p></div></div>
+      <button class="btn btn-gh btn-sm btn-block" onclick="openModal('pack')"><i class="fas fa-plus"></i> 新增項目</button>
+    </div>
+
+    <!-- TRIP INFO -->
+    <div class="sec-hd" style="margin-top:4px"><span class="sec-title">📋 旅遊資訊</span></div>
+    <div class="card">
+      <div class="info-box" style="background:var(--gold-lt)">
+        <div class="info-box-t" style="color:var(--gold)">🏨 住宿</div>
+        <div class="info-box-c" id="infoHotel">多一人酒店・大阪<br><span style="font-size:12px;color:var(--ink-lt)">CI: 15:00 / CO: 11:00</span></div>
+      </div>
+      <div class="info-box" style="background:var(--sky-lt)">
+        <div class="info-box-t" style="color:var(--sky)">✈️ 航班</div>
+        <div class="info-box-c" id="infoFlight">CI109 台北→大阪 08:15<br>CI110 大阪→台北 21:30</div>
+      </div>
+      <div class="info-box" style="background:var(--danger-lt)">
+        <div class="info-box-t" style="color:var(--danger)">🚨 緊急電話</div>
+        <div class="info-box-c">日本警察: <b>110</b>・救護車: <b>119</b><br>台灣駐日代表處: 03-3280-7811</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
+<nav class="bot-nav" id="botNav" style="display:none">
+  <button class="nav-btn active" onclick="goTab('home')" id="nb-home">
+    <i class="fas fa-home"></i><span>首頁</span>
+  </button>
+  <button class="nav-btn" onclick="goTab('schedule')" id="nb-schedule">
+    <i class="fas fa-calendar-alt"></i><span>行程</span>
+  </button>
+  <button class="nav-btn" onclick="goTab('account')" id="nb-account">
+    <i class="fas fa-wallet"></i><span>記帳</span>
+  </button>
+  <button class="nav-btn" onclick="goTab('restaurant')" id="nb-restaurant">
+    <i class="fas fa-utensils"></i><span>餐廳</span>
+  </button>
+  <button class="nav-btn" onclick="goTab('shopping')" id="nb-shopping">
+    <i class="fas fa-shopping-bag"></i><span>逛街</span>
+  </button>
+  <button class="nav-btn" onclick="goTab('more')" id="nb-more">
+    <i class="fas fa-ellipsis-h"></i><span>更多</span>
+  </button>
+</nav>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal" onclick="handleModalClick(event)">
+  <div class="modal-box">
+    <div class="modal-handle"></div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+</div><!-- #root -->
+
+<script>
+// ╔══════════════════════════════════════╗
+// ║  APP CONFIG                          ║
+// ╚══════════════════════════════════════╝
+const CONFIG = {
+  BUDGET: 80000,       // 個人預算（日圓）
+  TRIP_START: "2025-03-15",
+  TRIP_END:   "2025-03-20",
+  TRIP_CITY:  "大阪・京都・東京",
+};
+let RATE = 0.21;
+
+// ╔══════════════════════════════════════╗
+// ║  STATE                               ║
+// ╚══════════════════════════════════════╝
+let state = {
+  member: null,
+  memberEmoji: "👤",
+  schedule: [],
+  expenses: [],
+  restaurants: { master: [], mine: [] },
+  spots: { master: [], mine: [] },
+  packing: [],
+  suica: [],
+  currentDay: 1,
+  currentTab: "home",
+  restTab: "rec",
+  spotTab: "rec",
+  suicaBalance: 5000,
+};
+
+// ╔══════════════════════════════════════╗
+// ║  API                                 ║
+// ╚══════════════════════════════════════╝
+async function api(action, extraParams = {}) {
+  const url = new URL(API_URL);
+  url.searchParams.set("action", action);
+  if (state.member) url.searchParams.set("member", state.member);
+  Object.entries(extraParams).forEach(([k, v]) => url.searchParams.set(k, v));
+  try {
+    const res = await fetch(url.toString());
+    const json = await res.json();
+    return json.success ? json.data : null;
+  } catch (e) {
+    console.error("API error:", action, e);
+    return null;
+  }
+}
+
+async function apiPost(action, body = {}) {
+  try {
+    const res = await fetch(API_URL, {
+      method: "POST",
+      body: JSON.stringify({ action, member: state.member, ...body }),
+    });
+    const json = await res.json();
+    return json.success ? json.data : null;
+  } catch (e) {
+    console.error("API POST error:", action, e);
+    return null;
+  }
+}
+
+// ╔══════════════════════════════════════╗
+// ║  INIT                                ║
+// ╚══════════════════════════════════════╝
+window.addEventListener("DOMContentLoaded", async () => {
+  // 嘗試讀取 localStorage 已選成員
+  const saved = localStorage.getItem("member");
+  const savedEmoji = localStorage.getItem("memberEmoji");
+
+  // 先隱藏 loading，顯示登入畫面
+  setTimeout(() => {
+    document.getElementById("loading").style.display = "none";
+    if (saved) {
+      state.member = saved;
+      state.memberEmoji = savedEmoji || "👤";
+      enterApp();
+    } else {
+      loadMemberGrid();
+      showScreen("login");
+    }
+  }, 1200);
+});
+
+async function loadMemberGrid() {
+  // 嘗試從 API 載入成員，失敗則用 fallback
+  const members = await api("getMembers");
+  const grid = document.getElementById("memberGrid");
+  const list = members || [
+    { name: "小明", emoji: "🧑", color: "#E8A0B4", role: "旅遊組長" },
+    { name: "小美", emoji: "👩", color: "#B5D4F4", role: "美食達人" },
+    { name: "阿強", emoji: "🧔", color: "#C0DD97", role: "購物狂" },
+    { name: "小雯", emoji: "👧", color: "#FAC775", role: "拍照控" },
+  ];
+  grid.innerHTML = list.map(m => `
+    <div class="member-tile" onclick="selectMember('${m.name}','${m.emoji}')">
+      <div class="member-tile-emoji">${m.emoji}</div>
+      <div class="member-tile-name">${m.name}</div>
+      <div class="member-tile-role">${m.role}</div>
+    </div>
+  `).join("");
+}
+
+function selectMember(name, emoji) {
+  state.member = name;
+  state.memberEmoji = emoji;
+  localStorage.setItem("member", name);
+  localStorage.setItem("memberEmoji", emoji);
+  enterApp();
+}
+
+async function enterApp() {
+  document.getElementById("userEmoji").textContent = state.memberEmoji;
+  document.getElementById("userEmojiMore").textContent = state.memberEmoji;
+
+  showScreen("home");
+  document.getElementById("botNav").style.display = "flex";
+
+  startClock();
+  await Promise.all([
+    loadSchedule(),
+    loadExpenses(),
+    loadMasterRestaurants(),
+    loadMyRestaurants(),
+    loadMasterSpots(),
+    loadMySpots(),
+    loadPacking(),
+    loadSuica(),
+  ]);
+  renderHome();
+  renderAccount();
+  renderRestaurants();
+  renderSpots();
+  renderPacking();
+  renderSuica();
+}
+
+function confirmLogout() {
+  if (confirm(`切換成員？\n（目前：${state.member}）`)) {
+    localStorage.removeItem("member");
+    localStorage.removeItem("memberEmoji");
+    location.reload();
+  }
+}
+
+// ╔══════════════════════════════════════╗
+// ║  DATA LOAD                           ║
+// ╚══════════════════════════════════════╝
+async function loadSchedule() {
+  const data = await api("getMasterSchedule");
+  state.schedule = data || FALLBACK_SCHEDULE;
+  renderSchedule();
+}
+
+async function loadExpenses() {
+  const data = await api("getExpenses");
+  state.expenses = data || [];
+}
+
+async function loadMasterRestaurants() {
+  const data = await api("getMasterRestaurants");
+  state.restaurants.master = data || FALLBACK_RESTAURANTS;
+}
+
+async function loadMyRestaurants() {
+  const data = await api("getMyRestaurants");
+  state.restaurants.mine = data || [];
+}
+
+async function loadMasterSpots() {
+  const data = await api("getMasterSpots");
+  state.spots.master = data || FALLBACK_SPOTS;
+}
+
+async function loadMySpots() {
+  const data = await api("getMySpots");
+  state.spots.mine = data || [];
+}
+
+async function loadPacking() {
+  const data = await api("getPackingList");
+  state.packing = data || FALLBACK_PACKING;
+}
+
+async function loadSuica() {
+  const data = await api("getSuicaRecords");
+  state.suica = data || [];
+}
+
+// ╔══════════════════════════════════════╗
+// ║  CLOCK                               ║
+// ╚══════════════════════════════════════╝
+function startClock() {
+  updateClock();
+  setInterval(updateClock, 10000);
+}
+
+function updateClock() {
+  const now = new Date();
+  const h = String(now.getHours()).padStart(2, "0");
+  const m = String(now.getMinutes()).padStart(2, "0");
+  const days = ["日", "一", "二", "三", "四", "五", "六"];
+  document.getElementById("heroTime").textContent = `${h}:${m}`;
+  document.getElementById("heroDayTxt").textContent =
+    `${now.getFullYear()}年 ${now.getMonth()+1}月 ${now.getDate()}日 · 星期${days[now.getDay()]}`;
+  document.getElementById("topDateStr").textContent =
+    `${now.getMonth()+1}月 ${now.getDate()}日（${days[now.getDay()]}）`;
+
+  // Calculate trip day
+  const start = new Date(CONFIG.TRIP_START);
+  const diff = Math.floor((now - start) / 86400000) + 1;
+  const end = new Date(CONFIG.TRIP_END);
+  const totalDays = Math.floor((end - start) / 86400000) + 1;
+  if (diff >= 1 && diff <= totalDays) {
+    document.getElementById("dayStatus").textContent = `第 ${diff} / ${totalDays} 天`;
+    state.currentDay = diff;
+  }
+
+  updateHeroSchedule(now);
+  updateTotalSpent();
+}
+
+function updateHeroSchedule(now) {
+  const todayItems = getTodaySchedule(state.currentDay);
+  const curMin = now.getHours() * 60 + now.getMinutes();
+  let nowItem = null, nextItem = null;
+  for (let i = 0; i < todayItems.length; i++) {
+    const [h, m] = parseTime(todayItems[i]["時間"] || "");
+    const itemMin = h * 60 + m;
+    if (itemMin <= curMin) nowItem = todayItems[i];
+    else if (!nextItem) nextItem = todayItems[i];
+  }
+  if (nowItem) {
+    document.getElementById("heroNowTitle").textContent = nowItem["標題"] || "—";
+    const locEl = document.getElementById("heroNowLoc").querySelector("span");
+    if (locEl) locEl.textContent = nowItem["地點"] || nowItem["說明"] || "";
+  }
+  const nextBox = document.getElementById("heroNextBox");
+  if (nextItem) {
+    nextBox.style.display = "flex";
+    document.getElementById("heroNextName").textContent = nextItem["標題"];
+    document.getElementById("heroNextTime").textContent = `${nextItem["時間"]} →`;
+  } else {
+    nextBox.style.display = "none";
+  }
+}
+
+function updateTotalSpent() {
+  const total = state.expenses.reduce((s, e) => s + (parseFloat(e["金額(¥)"] || e.amount) || 0), 0);
+  document.getElementById("totalSpent").textContent = `¥${total.toLocaleString()} 已花費`;
+}
+
+// ╔══════════════════════════════════════╗
+// ║  RENDER HOME                         ║
+// ╚══════════════════════════════════════╝
+function renderHome() {
+  const today = getTodaySchedule(state.currentDay);
+  const now = new Date();
+  const curMin = now.getHours() * 60 + now.getMinutes();
+
+  // Schedule preview (max 5)
+  const shown = today.slice(0, 6);
+  document.getElementById("homeSched").innerHTML = shown.length
+    ? shown.map((item, i) => {
+        const [h, m] = parseTime(item["時間"] || "");
+        const itemMin = h * 60 + m;
+        const isDone = itemMin < curMin;
+        const isNow = i < shown.length - 1
+          ? (() => { const [nh] = parseTime(shown[i+1]["時間"] || ""); return itemMin <= curMin && curMin < nh * 60; })()
+          : itemMin <= curMin;
+        const cat = item["類別"] || "sight";
+        const tagClass = { "餐飲": "tag-food", "交通": "tag-transport", "住宿": "tag-hotel" }[cat] || "tag-sight";
+        const tagLabel = { "餐飲": "🍴 餐飲", "交通": "🚆 交通", "住宿": "🏨 住宿", "景點": "📍 景點" }[cat] || "📍 景點";
+        return `<div class="tl-wrap">
+          <div class="tl-time">${item["時間"]}</div>
+          <div class="tl-mid"><div class="tl-dot ${isNow?"now":isDone?"done":""}"></div>${i<shown.length-1?'<div class="tl-vline"></div>':""}</div>
+          <div class="tl-body">
+            <div class="tl-title" ${isNow?'style="color:var(--sakura-dk)"':''}>${item["標題"]}${isNow?" 🔵":""}</div>
+            ${item["說明"]?`<div class="tl-sub">${item["說明"]}</div>`:""}
+            <div class="tl-tag ${tagClass}">${tagLabel}</div>
+          </div>
+        </div>`;
+      }).join("")
+    : `<div class="empty"><i class="fas fa-calendar"></i><p>今日無行程</p></div>`;
+
+  // Expense preview (today, max 3)
+  const todayExp = getTodayExpenses();
+  const expHtml = todayExp.slice(0, 3).map(e => expRowHtml(e)).join("");
+  const total = todayExp.reduce((s, e) => s + getExpAmt(e), 0);
+  document.getElementById("homeExpList").innerHTML = todayExp.length
+    ? expHtml + `<div class="total-row"><span class="total-lbl">今日合計</span><span class="total-val">¥${total.toLocaleString()}</span></div>`
+    : `<div class="empty" style="padding:12px"><i class="fas fa-receipt"></i><p style="font-size:12px">今日尚無花費</p></div>`;
+}
+
+// ╔══════════════════════════════════════╗
+// ║  RENDER SCHEDULE                     ║
+// ╚══════════════════════════════════════╝
+function renderSchedule() {
+  const days = getUniqueDays();
+  const tabsEl = document.getElementById("dayTabs");
+  tabsEl.innerHTML = days.map((d, i) =>
+    `<button class="tab-btn ${d === state.currentDay ? "on" : ""}" onclick="showDay(${d}, this)">第${d}天</button>`
+  ).join("");
+  document.getElementById("schedSubtitle").textContent = CONFIG.TRIP_CITY + ` ${days.length}日`;
+  showDay(state.currentDay, null);
+}
+
+function getUniqueDays() {
+  const s = new Set(state.schedule.map(r => parseInt(r["天數"])).filter(Boolean));
+  return [...s].sort((a, b) => a - b);
+}
+
+function showDay(day, btn) {
+  state.currentDay = day;
+  if (btn) {
+    document.querySelectorAll("#dayTabs .tab-btn").forEach(b => b.classList.remove("on"));
+    btn.classList.add("on");
+  }
+  const items = getTodaySchedule(day);
+  const now = new Date();
+  const curMin = now.getHours() * 60 + now.getMinutes();
+  document.getElementById("schedContent").innerHTML = items.length
+    ? items.map((item, i) => {
+        const [h, m] = parseTime(item["時間"] || "");
+        const itemMin = h * 60 + m;
+        const isDone = day < state.currentDay || (day === state.currentDay && itemMin < curMin);
+        const isNow = day === state.currentDay && i < items.length - 1
+          ? (() => { const [nh] = parseTime(items[i+1]["時間"] || ""); return itemMin <= curMin && curMin < nh * 60; })()
+          : day === state.currentDay && itemMin <= curMin && i === items.length - 1;
+        const cat = item["類別"] || "sight";
+        const tagClass = { "餐飲": "tag-food", "交通": "tag-transport", "住宿": "tag-hotel" }[cat] || "tag-sight";
+        const tagLabel = { "餐飲": "🍴 餐飲", "交通": "🚆 交通", "住宿": "🏨 住宿", "景點": "📍 景點" }[cat] || "📍 景點";
+        return `<div class="tl-wrap">
+          <div class="tl-time">${item["時間"]}</div>
+          <div class="tl-mid"><div class="tl-dot ${isNow?"now":isDone?"done":""}"></div>${i<items.length-1?'<div class="tl-vline"></div>':""}</div>
+          <div class="tl-body">
+            <div class="tl-title" ${isNow?'style="color:var(--sakura-dk)"':''}>${item["標題"]}${isNow?" 🔵":""}</div>
+            ${item["說明"]?`<div class="tl-sub">${item["說明"]}</div>`:""}
+            ${item["地點"]?`<div class="tl-sub"><i class="fas fa-map-marker-alt" style="font-size:10px;color:var(--sakura-dk)"></i> ${item["地點"]}</div>`:""}
+            <div class="tl-tag ${tagClass}">${tagLabel}</div>
+            ${item["Map連結"] ? `<br><button class="btn-map" style="margin-top:5px" onclick="openMap('${item["Map連結"]}')"><i class="fas fa-map-marker-alt"></i>Google Maps</button>` : ""}
+          </div>
+        </div>`;
+      }).join("")
+    : `<div class="empty"><i class="fas fa-calendar"></i><p>此日無行程</p></div>`;
+}
+
+// ╔══════════════════════════════════════╗
+// ║  RENDER ACCOUNT                      ║
+// ╚══════════════════════════════════════╝
+function renderAccount() {
+  const expenses = state.expenses;
+  const total = expenses.reduce((s, e) => s + getExpAmt(e), 0);
+  const budget = CONFIG.BUDGET;
+  const left = budget - total;
+  const pct = Math.min(100, Math.round(total / budget * 100));
+
+  document.getElementById("budgetTotal").textContent = `¥${budget.toLocaleString()}`;
+  document.getElementById("budgetLeft").textContent = `¥${Math.max(0, left).toLocaleString()}`;
+  document.getElementById("budgetBar").style.width = pct + "%";
+  document.getElementById("budgetBarTxt").textContent = `已花費 ${pct}%`;
+  document.getElementById("budgetSub").textContent = `預算 ¥${budget.toLocaleString()}`;
+
+  // Category breakdown
+  const cats = { "餐飲": 0, "交通": 0, "購物": 0, "住宿": 0, "票券": 0, "其他": 0 };
+  const catEmoji = { "餐飲": "🍜", "交通": "🚇", "購物": "🛍️", "住宿": "🏨", "票券": "🎟️", "其他": "📌" };
+  const catColor = { "餐飲": "#B8860B", "交通": "#4A7C59", "購物": "#C97090", "住宿": "#3A7BD5", "票券": "#7B6FD5", "其他": "#7B7B9A" };
+  expenses.forEach(e => {
+    const cat = e["類別"] || "其他";
+    cats[cat] = (cats[cat] || 0) + getExpAmt(e);
+  });
+  const maxCat = Math.max(...Object.values(cats), 1);
+  document.getElementById("categoryBreakdown").innerHTML =
+    `<div class="card-hd"><span class="card-t">分類統計</span></div>` +
+    Object.entries(cats).filter(([, v]) => v > 0).map(([k, v]) =>
+      `<div class="bdg-bar">
+        <div class="bdg-top"><span class="bdg-lbl">${catEmoji[k] || "📌"} ${k}</span><span class="bdg-val">¥${v.toLocaleString()} · NT$${Math.round(v*RATE).toLocaleString()}</span></div>
+        <div class="bdg-track"><div class="bdg-fill" style="width:${Math.round(v/maxCat*100)}%;background:${catColor[k]||"#888"}"></div></div>
+      </div>`
+    ).join("") || `<div class="empty" style="padding:12px"><i class="fas fa-chart-pie"></i><p>尚無資料</p></div>`;
+
+  // Expense list
+  document.getElementById("expenseList").innerHTML = expenses.length
+    ? expenses.slice().reverse().map((e, i) => expRowHtml(e, true, expenses.length - 1 - i)).join("") +
+      `<div class="total-row"><span class="total-lbl">合計</span><span class="total-val">¥${total.toLocaleString()}</span></div>`
+    : `<div class="empty"><i class="fas fa-receipt"></i><p>尚無花費記錄</p></div>`;
+
+  updateTotalSpent();
+}
+
+function expRowHtml(e, showDel = false, idx = -1) {
+  const catEmoji = { "餐飲": "🍜", "交通": "🚇", "購物": "🛍️", "住宿": "🏨", "票券": "🎟️" };
+  const catBg = { "餐飲": "#FFF3E0", "交通": "#E8F5E9", "購物": "#E3F2FD", "住宿": "#FCE4EC", "票券": "#EDE7F6" };
+  const cat = e["類別"] || "其他";
+  const amt = getExpAmt(e);
+  const twd = Math.round(amt * RATE);
+  return `<div class="exp-row">
+    <div class="exp-ico" style="background:${catBg[cat]||"#F5F5F5"}">${catEmoji[cat]||"📌"}</div>
+    <div class="exp-info">
+      <div class="exp-name">${e["名稱"] || e.name || "—"}</div>
+      <div class="exp-sub">${e["日期時間"]||""} · ${cat}</div>
+    </div>
+    <div class="exp-amt">
+      <div class="exp-jpy">¥${amt.toLocaleString()}</div>
+      <div class="exp-twd">NT$${twd.toLocaleString()}</div>
+    </div>
+    ${showDel && idx >= 0 ? `<button class="exp-del" onclick="deleteExpense(${e._rowIndex??idx})">刪除</button>` : ""}
+  </div>`;
+}
+
+async function deleteExpense(rowIdx) {
+  if (!confirm("確定刪除此筆？")) return;
+  await apiPost("deleteExpense", { rowIndex: rowIdx });
+  await loadExpenses();
+  renderAccount();
+  renderHome();
+  toast("已刪除");
+}
+
+// ╔══════════════════════════════════════╗
+// ║  RENDER RESTAURANTS                  ║
+// ╚══════════════════════════════════════╝
+function renderRestaurants() {
+  const tab = state.restTab;
+  const items = tab === "rec" ? state.restaurants.master : state.restaurants.mine;
+  const notice = tab === "rec"
+    ? `<div class="notice"><i class="fas fa-info-circle"></i><span>管理員維護的共用推薦清單</span></div>`
+    : `<div class="notice" style="background:var(--matcha-lt);border-color:var(--matcha);color:var(--matcha)"><i class="fas fa-user"></i><span>${state.member} 的個人清單</span></div>`;
+  document.getElementById("restContent").innerHTML = notice + (items.length
+    ? items.map((r, i) => restCardHtml(r, i, tab === "my")).join("")
+    : `<div class="empty"><i class="fas fa-utensils"></i><p>${tab === "rec" ? "尚無推薦餐廳" : "尚未加入任何餐廳"}</p></div>`);
+}
+
+function restCardHtml(r, idx, showDel = false) {
+  const name = r["名稱"] || r.name;
+  const area = r["地區"] || r.area;
+  const type = r["類型"] || r.type;
+  const price = r["價位"] || r.priceRange;
+  const rating = r["評分"] || "";
+  const mapUrl = r["Map連結"] || r.mapUrl;
+  const feature = r["特色"] || r.note;
+  const emoji = ratingEmoji(type);
+  return `<div class="place-card">
+    <div class="place-ico" style="background:${pastelBg(name)}">${emoji}</div>
+    <div style="flex:1">
+      <div class="place-name">${name}</div>
+      <div class="place-area">${area || ""}</div>
+      ${rating ? `<div class="place-stars"><span style="color:#F59E0B;font-size:12px">${"★".repeat(Math.round(parseFloat(rating)))}${"☆".repeat(5-Math.round(parseFloat(rating)))}</span><span style="font-size:11px;color:var(--ink-lt)">${rating}</span></div>` : ""}
+      <div class="place-tags">
+        ${type ? `<span class="place-tag">${type}</span>` : ""}
+        ${price ? `<span class="place-tag">${price}</span>` : ""}
+        ${feature ? `<span class="place-tag">${feature}</span>` : ""}
+      </div>
+      <div class="place-acts">
+        ${mapUrl ? `<button class="btn-map" onclick="openMap('${mapUrl}')"><i class="fas fa-map-marker-alt"></i>Google Maps</button>` : ""}
+        ${!showDel ? `<button class="btn-add" onclick="addToMyRestaurant(${idx})">+ 加入清單</button>` : ""}
+        ${showDel ? `<button class="btn-del" onclick="deleteMyRestaurant(${r._rowIndex ?? idx})">移除</button>` : ""}
+      </div>
+    </div>
+  </div>`;
+}
+
+async function addToMyRestaurant(masterIdx) {
+  const r = state.restaurants.master[masterIdx];
+  await apiPost("addRestaurant", {
+    data: { name: r["名稱"], area: r["地區"], type: r["類型"], priceRange: r["價位"], mapUrl: r["Map連結"], note: r["特色"] }
+  });
+  await loadMyRestaurants();
+  toast(`✅ ${r["名稱"]} 已加入清單`);
+}
+
+async function deleteMyRestaurant(rowIdx) {
+  if (!confirm("移除此餐廳？")) return;
+  await apiPost("deleteRestaurant", { rowIndex: rowIdx });
+  await loadMyRestaurants();
+  renderRestaurants();
+  toast("已移除");
+}
+
+function switchRestTab(tab, btn) {
+  state.restTab = tab;
+  document.querySelectorAll("#s-restaurant .tab-btn").forEach(b => b.classList.remove("on"));
+  btn.classList.add("on");
+  renderRestaurants();
+}
+
+// ╔══════════════════════════════════════╗
+// ║  RENDER SPOTS                        ║
+// ╚══════════════════════════════════════╝
+function renderSpots() {
+  const tab = state.spotTab;
+  const items = tab === "rec" ? state.spots.master : state.spots.mine;
+  const notice = tab === "rec"
+    ? `<div class="notice"><i class="fas fa-info-circle"></i><span>管理員維護的共用推薦景點</span></div>`
+    : `<div class="notice" style="background:var(--matcha-lt);border-color:var(--matcha);color:var(--matcha)"><i class="fas fa-user"></i><span>${state.member} 的個人景點清單</span></div>`;
+  document.getElementById("spotContent").innerHTML = notice + (items.length
+    ? items.map((s, i) => spotCardHtml(s, i, tab === "my")).join("")
+    : `<div class="empty"><i class="fas fa-map-marker-alt"></i><p>尚無資料</p></div>`);
+}
+
+function spotCardHtml(s, idx, showDel = false) {
+  const name = s["名稱"] || s.name;
+  const area = s["地區"] || s.area;
+  const type = s["類型"] || s.type;
+  const cost = s["費用"] || "";
+  const mapUrl = s["Map連結"] || s.mapUrl;
+  const feature = s["特色"] || s.note;
+  const time = s["建議時間"] || "";
+  const emoji = { "景點": "⛩️", "購物": "🛍️", "體驗": "🎌" }[type] || "📍";
+  return `<div class="place-card">
+    <div class="place-ico" style="background:${pastelBg(name)}">${emoji}</div>
+    <div style="flex:1">
+      <div class="place-name">${name}</div>
+      <div class="place-area">${area || ""}</div>
+      <div class="place-tags">
+        ${type ? `<span class="place-tag">${type}</span>` : ""}
+        ${cost ? `<span class="place-tag">${cost}</span>` : ""}
+        ${time ? `<span class="place-tag">⏱ ${time}</span>` : ""}
+        ${feature ? `<span class="place-tag">${feature}</span>` : ""}
+      </div>
+      <div class="place-acts">
+        ${mapUrl ? `<button class="btn-map" onclick="openMap('${mapUrl}')"><i class="fas fa-map-marker-alt"></i>Google Maps</button>` : ""}
+        ${!showDel ? `<button class="btn-add" onclick="addToMySpot(${idx})">+ 加入清單</button>` : ""}
+        ${showDel ? `<button class="btn-del" onclick="deleteMySpot(${s._rowIndex??idx})">移除</button>` : ""}
+      </div>
+    </div>
+  </div>`;
+}
+
+async function addToMySpot(masterIdx) {
+  const s = state.spots.master[masterIdx];
+  await apiPost("addSpot", {
+    data: { name: s["名稱"], area: s["地區"], type: s["類型"], mapUrl: s["Map連結"], note: s["特色"] }
+  });
+  await loadMySpots();
+  toast(`✅ ${s["名稱"]} 已加入清單`);
+}
+
+async function deleteMySpot(rowIdx) {
+  if (!confirm("移除此景點？")) return;
+  await apiPost("deleteSpot", { rowIndex: rowIdx });
+  await loadMySpots();
+  renderSpots();
+  toast("已移除");
+}
+
+function switchSpotTab(tab, btn) {
+  state.spotTab = tab;
+  document.querySelectorAll("#s-shopping .tab-btn").forEach(b => b.classList.remove("on"));
+  btn.classList.add("on");
+  renderSpots();
+}
+
+// ╔══════════════════════════════════════╗
+// ║  RENDER PACKING                      ║
+// ╚══════════════════════════════════════╝
+function renderPacking() {
+  const items = state.packing;
+  const checked = items.filter(i => i["已打包"] === "是").length;
+  document.getElementById("packProgress").textContent = `${checked}/${items.length} 完成`;
+  document.getElementById("packList").innerHTML = items.length
+    ? items.map((item, i) => {
+        const done = item["已打包"] === "是";
+        return `<div class="pack-row">
+          <div class="pack-chk ${done?"on":""}" onclick="togglePack(${item._rowIndex??i})">
+            ${done ? `<i class="fas fa-check" style="color:white;font-size:11px"></i>` : ""}
+          </div>
+          <div class="pack-lbl ${done?"done":""}">${item["項目"]}</div>
+        </div>`;
+      }).join("")
+    : `<div class="empty"><i class="fas fa-box"></i><p>尚無打包項目</p></div>`;
+}
+
+async function togglePack(rowIdx) {
+  const item = state.packing.find(i => (i._rowIndex ?? i) === rowIdx) || state.packing[rowIdx];
+  const newVal = item["已打包"] !== "是";
+  item["已打包"] = newVal ? "是" : "否";
+  renderPacking();
+  await apiPost("updatePackingItem", { rowIndex: rowIdx, checked: newVal });
+}
+
+// ╔══════════════════════════════════════╗
+// ║  RENDER SUICA                        ║
+// ╚══════════════════════════════════════╝
+function renderSuica() {
+  const records = state.suica;
+  document.getElementById("suicaList").innerHTML = records.length
+    ? records.slice().reverse().map(r => `
+        <div class="exp-row">
+          <div class="exp-ico" style="background:#E8F5E9">🚇</div>
+          <div class="exp-info">
+            <div class="exp-name">${r["路線/描述"] || r.route || "搭車"}</div>
+            <div class="exp-sub">${r["日期時間"] || ""}</div>
+          </div>
+          <div class="exp-amt">
+            <div class="exp-jpy">¥${(r["金額(¥)"] || r.amount || 0).toLocaleString()}</div>
+            <div class="exp-twd">NT$${Math.round((r["金額(¥)"]||r.amount||0)*RATE).toLocaleString()}</div>
+          </div>
+        </div>`).join("")
+    : `<div class="empty"><i class="fas fa-train"></i><p>尚無西瓜卡記錄</p></div>`;
+
+  // Recalculate suica balance from records
+  const totalUsed = records.reduce((s, r) => s + parseFloat(r["金額(¥)"] || r.amount || 0), 0);
+  document.getElementById("suicaBalance").textContent = `¥${Math.max(0, state.suicaBalance - totalUsed).toLocaleString()}`;
+}
+
+// ╔══════════════════════════════════════╗
+// ║  MODAL FORMS                         ║
+// ╚══════════════════════════════════════╝
+const MODAL_FORMS = {
+  expense: `<div class="modal-title">新增花費 💰</div>
+    <div class="form-row">
+      <div class="form-grp"><label class="form-lbl">名稱</label><input class="form-inp" id="f-name" placeholder="e.g. 一蘭拉麵"></div>
+      <div class="form-grp"><label class="form-lbl">金額 ¥</label><input class="form-inp" id="f-amount" type="number" placeholder="0"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-grp"><label class="form-lbl">類別</label><select class="form-inp" id="f-cat"><option>餐飲</option><option>交通</option><option>購物</option><option>住宿</option><option>票券</option><option>其他</option></select></div>
+      <div class="form-grp"><label class="form-lbl">第幾天</label><input class="form-inp" id="f-day" type="number" placeholder="1" min="1"></div>
+    </div>
+    <div class="form-grp"><label class="form-lbl">備註（選填）</label><input class="form-inp" id="f-note" placeholder=""></div>
+    <div class="modal-acts"><button class="btn btn-gh" onclick="closeModal()">取消</button><button class="btn btn-pk" onclick="saveExpense()">儲存</button></div>`,
+
+  restaurant: `<div class="modal-title">新增餐廳 🍜</div>
+    <div class="form-grp"><label class="form-lbl">餐廳名稱</label><input class="form-inp" id="f-name" placeholder="e.g. 一蘭拉麵"></div>
+    <div class="form-row">
+      <div class="form-grp"><label class="form-lbl">地區</label><input class="form-inp" id="f-area" placeholder="e.g. 大阪・道頓堀"></div>
+      <div class="form-grp"><label class="form-lbl">類型</label><input class="form-inp" id="f-type" placeholder="e.g. 拉麵"></div>
+    </div>
+    <div class="form-grp"><label class="form-lbl">Google Maps 連結</label><input class="form-inp" id="f-map" type="url" placeholder="https://maps.google.com/..."></div>
+    <div class="form-row">
+      <div class="form-grp"><label class="form-lbl">價位</label><input class="form-inp" id="f-price" placeholder="e.g. ¥1,500"></div>
+      <div class="form-grp"><label class="form-lbl">特色</label><input class="form-inp" id="f-note" placeholder="e.g. 需預約"></div>
+    </div>
+    <div class="modal-acts"><button class="btn btn-gh" onclick="closeModal()">取消</button><button class="btn btn-pk" onclick="saveRestaurant()">儲存</button></div>`,
+
+  spot: `<div class="modal-title">新增景點 📍</div>
+    <div class="form-grp"><label class="form-lbl">名稱</label><input class="form-inp" id="f-name" placeholder="e.g. 清水寺"></div>
+    <div class="form-row">
+      <div class="form-grp"><label class="form-lbl">地區</label><input class="form-inp" id="f-area" placeholder="e.g. 京都"></div>
+      <div class="form-grp"><label class="form-lbl">類型</label><select class="form-inp" id="f-type"><option>景點</option><option>購物</option><option>體驗</option></select></div>
+    </div>
+    <div class="form-grp"><label class="form-lbl">Google Maps 連結</label><input class="form-inp" id="f-map" type="url" placeholder="https://maps.google.com/..."></div>
+    <div class="form-grp"><label class="form-lbl">備註</label><input class="form-inp" id="f-note" placeholder="e.g. 免費入場"></div>
+    <div class="modal-acts"><button class="btn btn-gh" onclick="closeModal()">取消</button><button class="btn btn-pk" onclick="saveSpot()">儲存</button></div>`,
+
+  schedule: `<div class="modal-title">新增行程 📅</div>
+    <div class="form-row">
+      <div class="form-grp"><label class="form-lbl">天數</label><input class="form-inp" id="f-day" type="number" min="1" placeholder="1"></div>
+      <div class="form-grp"><label class="form-lbl">時間</label><input class="form-inp" id="f-time" type="time" value="10:00"></div>
+    </div>
+    <div class="form-grp"><label class="form-lbl">行程名稱</label><input class="form-inp" id="f-name" placeholder="e.g. 淺草寺"></div>
+    <div class="form-row">
+      <div class="form-grp"><label class="form-lbl">類別</label><select class="form-inp" id="f-cat"><option>景點</option><option>餐飲</option><option>交通</option><option>住宿</option></select></div>
+      <div class="form-grp"><label class="form-lbl">地點</label><input class="form-inp" id="f-loc" placeholder="e.g. 東京・淺草"></div>
+    </div>
+    <div class="form-grp"><label class="form-lbl">說明（選填）</label><input class="form-inp" id="f-note" placeholder=""></div>
+    <div class="modal-acts"><button class="btn btn-gh" onclick="closeModal()">取消</button><button class="btn btn-pk" onclick="saveSchedule()">儲存</button></div>`,
+
+  suica: `<div class="modal-title">西瓜卡記錄 🚇</div>
+    <div class="form-grp"><label class="form-lbl">路線 / 描述</label><input class="form-inp" id="f-route" placeholder="e.g. 山手線 新宿→渋谷"></div>
+    <div class="form-row">
+      <div class="form-grp"><label class="form-lbl">金額 ¥</label><input class="form-inp" id="f-amount" type="number" placeholder="0"></div>
+      <div class="form-grp"><label class="form-lbl">時間</label><input class="form-inp" id="f-dt" type="datetime-local"></div>
+    </div>
+    <div class="modal-acts"><button class="btn btn-gh" onclick="closeModal()">取消</button><button class="btn btn-pk" onclick="saveSuica()">儲存</button></div>`,
+
+  pack: `<div class="modal-title">新增打包項目 🧳</div>
+    <div class="form-grp"><label class="form-lbl">項目名稱</label><input class="form-inp" id="f-item" placeholder="e.g. 防曬乳"></div>
+    <div class="modal-acts"><button class="btn btn-gh" onclick="closeModal()">取消</button><button class="btn btn-pk" onclick="savePackItem()">新增</button></div>`,
+};
+
+function openModal(type) {
+  document.getElementById("modalBody").innerHTML = MODAL_FORMS[type] || "";
+  document.getElementById("modal").classList.add("open");
+}
+
+function closeModal() {
+  document.getElementById("modal").classList.remove("open");
+}
+
+function handleModalClick(e) {
+  if (e.target.id === "modal") closeModal();
+}
+
+// SAVE FUNCTIONS
+async function saveExpense() {
+  const name = document.getElementById("f-name")?.value?.trim();
+  const amount = parseFloat(document.getElementById("f-amount")?.value) || 0;
+  const cat = document.getElementById("f-cat")?.value;
+  const day = document.getElementById("f-day")?.value;
+  const note = document.getElementById("f-note")?.value;
+  if (!name || !amount) { toast("請填寫名稱和金額"); return; }
+  closeModal();
+  const result = await apiPost("addExpense", { data: { name, amount, category: cat, day, note } });
+  // Optimistic update
+  state.expenses.push({ "名稱": name, "金額(¥)": amount, "類別": cat, "第幾天": day, "備註": note, "日期時間": new Date().toLocaleString("zh-TW") });
+  renderAccount();
+  renderHome();
+  toast("✅ 已記帳");
+}
+
+async function saveRestaurant() {
+  const name = document.getElementById("f-name")?.value?.trim();
+  if (!name) { toast("請填寫名稱"); return; }
+  const data = {
+    name, area: document.getElementById("f-area")?.value,
+    type: document.getElementById("f-type")?.value,
+    mapUrl: document.getElementById("f-map")?.value,
+    priceRange: document.getElementById("f-price")?.value,
+    note: document.getElementById("f-note")?.value,
+  };
+  closeModal();
+  await apiPost("addRestaurant", { data });
+  await loadMyRestaurants();
+  state.restTab = "my";
+  renderRestaurants();
+  toast("✅ 已加入餐廳清單");
+}
+
+async function saveSpot() {
+  const name = document.getElementById("f-name")?.value?.trim();
+  if (!name) { toast("請填寫名稱"); return; }
+  const data = {
+    name, area: document.getElementById("f-area")?.value,
+    type: document.getElementById("f-type")?.value,
+    mapUrl: document.getElementById("f-map")?.value,
+    note: document.getElementById("f-note")?.value,
+  };
+  closeModal();
+  await apiPost("addSpot", { data });
+  await loadMySpots();
+  state.spotTab = "my";
+  renderSpots();
+  toast("✅ 已加入景點清單");
+}
+
+async function saveSchedule() {
+  const name = document.getElementById("f-name")?.value?.trim();
+  if (!name) { toast("請填寫行程名稱"); return; }
+  // Schedule is master data — in real app you'd need admin check
+  toast("⚠️ 行程請由管理員在 Google Sheets 中修改");
+  closeModal();
+}
+
+async function saveSuica() {
+  const route = document.getElementById("f-route")?.value?.trim();
+  const amount = parseFloat(document.getElementById("f-amount")?.value) || 0;
+  const dt = document.getElementById("f-dt")?.value;
+  if (!route || !amount) { toast("請填寫路線和金額"); return; }
+  closeModal();
+  await apiPost("addSuicaRecord", { data: { route, amount, datetime: dt } });
+  state.suica.push({ "路線/描述": route, "金額(¥)": amount, "日期時間": dt });
+  renderSuica();
+  toast("✅ 已記錄");
+}
+
+async function savePackItem() {
+  const item = document.getElementById("f-item")?.value?.trim();
+  if (!item) { toast("請填寫項目名稱"); return; }
+  closeModal();
+  await apiPost("addPackingItem", { item });
+  state.packing.push({ "項目": item, "已打包": "否" });
+  renderPacking();
+  toast("✅ 已新增");
+}
+
+// ╔══════════════════════════════════════╗
+// ║  CALCULATOR                          ║
+// ╚══════════════════════════════════════╝
+function calcFromJPY() {
+  const jpy = parseFloat(document.getElementById("jpyInp").value) || 0;
+  const twd = Math.round(jpy * RATE);
+  document.getElementById("twdInp").value = jpy ? twd : "";
+  document.getElementById("calcResultTxt").textContent = jpy
+    ? `¥${jpy.toLocaleString()} ≈ NT$${twd.toLocaleString()}` : "輸入金額";
+}
+
+function calcFromTWD() {
+  const twd = parseFloat(document.getElementById("twdInp").value) || 0;
+  const jpy = Math.round(twd / RATE);
+  document.getElementById("jpyInp").value = twd ? jpy : "";
+  document.getElementById("calcResultTxt").textContent = twd
+    ? `NT$${twd.toLocaleString()} ≈ ¥${jpy.toLocaleString()}` : "輸入金額";
+}
+
+function updateRate(v) {
+  RATE = parseFloat(v);
+  document.getElementById("rateShow").textContent = Math.round(RATE * 100);
+  document.getElementById("rateVal").textContent = RATE.toFixed(3);
+  calcFromJPY();
+}
+
+// ╔══════════════════════════════════════╗
+// ║  NAVIGATION                          ║
+// ╚══════════════════════════════════════╝
+function showScreen(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.getElementById("s-" + id)?.classList.add("active");
+}
+
+function goTab(tab) {
+  state.currentTab = tab;
+  showScreen(tab);
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+  document.getElementById("nb-" + tab)?.classList.add("active");
+  if (tab === "home") renderHome();
+  if (tab === "account") renderAccount();
+  if (tab === "restaurant") renderRestaurants();
+  if (tab === "shopping") renderSpots();
+  if (tab === "more") { renderPacking(); renderSuica(); }
+}
+
+// ╔══════════════════════════════════════╗
+// ║  UTILITIES                           ║
+// ╚══════════════════════════════════════╝
+function openMap(url) {
+  const finalUrl = url.startsWith("http") ? url : `https://www.google.com/maps/search/${encodeURIComponent(url)}`;
+  window.open(finalUrl, "_blank");
+}
+
+function parseTime(t) {
+  if (!t) return [0, 0];
+  const parts = String(t).split(":").map(Number);
+  return [parts[0] || 0, parts[1] || 0];
+}
+
+function getTodaySchedule(day) {
+  return state.schedule
+    .filter(r => parseInt(r["天數"]) === parseInt(day))
+    .sort((a, b) => {
+      const [ah, am] = parseTime(a["時間"]);
+      const [bh, bm] = parseTime(b["時間"]);
+      return ah * 60 + am - (bh * 60 + bm);
+    });
+}
+
+function getTodayExpenses() {
+  const now = new Date();
+  return state.expenses.filter(e => {
+    const dt = e["日期時間"] ? new Date(e["日期時間"]) : null;
+    return dt && dt.toDateString() === now.toDateString();
+  });
+}
+
+function getExpAmt(e) {
+  return parseFloat(e["金額(¥)"] || e.amount || 0) || 0;
+}
+
+function ratingEmoji(type) {
+  const map = { "拉麵": "🍜", "壽司": "🍣", "燒肉": "🥩", "螃蟹": "🦞", "豆腐": "🫘", "串炸": "🍢", "居酒屋": "🍺", "甜點": "🍡" };
+  return Object.entries(map).find(([k]) => type?.includes(k))?.[1] || "🍽️";
+}
+
+function pastelBg(str) {
+  const colors = ["#FFF3E0", "#E8F5E9", "#E3F2FD", "#FCE4EC", "#EDE7F6", "#FFF8E1", "#E8F4EC", "#FAEEF3"];
+  let hash = 0;
+  for (const c of (str || "")) hash = (hash << 5) - hash + c.charCodeAt(0);
+  return colors[Math.abs(hash) % colors.length];
+}
+
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2500);
+}
+
+// ╔══════════════════════════════════════╗
+// ║  FALLBACK DATA (離線使用)             ║
+// ╚══════════════════════════════════════╝
+const FALLBACK_SCHEDULE = [
+  { "天數": 1, "日期": "3/15", "時間": "07:00", "標題": "關西機場入境", "說明": "抵達日本！", "類別": "交通", "地點": "關西機場", "Map連結": "" },
+  { "天數": 1, "日期": "3/15", "時間": "11:00", "標題": "心齋橋逛街", "說明": "心齋橋筋商店街", "類別": "景點", "地點": "心齋橋", "Map連結": "https://maps.google.com/maps?q=心斎橋筋" },
+  { "天數": 1, "日期": "3/15", "時間": "13:00", "標題": "串炸吉田・午餐", "說明": "¥1,500", "類別": "餐飲", "地點": "難波", "Map連結": "" },
+  { "天數": 2, "日期": "3/16", "時間": "08:30", "標題": "黑門市場早餐", "說明": "海鮮早餐", "類別": "餐飲", "地點": "黑門市場", "Map連結": "https://maps.google.com/maps?q=黒門市場" },
+  { "天數": 2, "日期": "3/16", "時間": "11:00", "標題": "道頓堀逛街", "說明": "固力果看板", "類別": "景點", "地點": "道頓堀", "Map連結": "https://maps.google.com/maps?q=道頓堀" },
+  { "天數": 2, "日期": "3/16", "時間": "13:00", "標題": "一蘭拉麵", "說明": "午餐", "類別": "餐飲", "地點": "道頓堀", "Map連結": "" },
+  { "天數": 3, "日期": "3/17", "時間": "08:00", "標題": "伏見稻荷大社", "說明": "千本鳥居", "類別": "景點", "地點": "京都・伏見", "Map連結": "https://maps.google.com/maps?q=伏見稲荷大社" },
+  { "天數": 3, "日期": "3/17", "時間": "13:00", "標題": "清水寺", "說明": "清水坂散步", "類別": "景點", "地點": "京都", "Map連結": "https://maps.google.com/maps?q=清水寺" },
+  { "天數": 4, "日期": "3/18", "時間": "09:00", "標題": "嵐山竹林", "說明": "保津川", "類別": "景點", "地點": "京都・嵐山", "Map連結": "https://maps.google.com/maps?q=嵐山竹林" },
+  { "天數": 4, "日期": "3/18", "時間": "15:00", "標題": "新幹線 京都→東京", "說明": "約2.5小時", "類別": "交通", "地點": "", "Map連結": "" },
+];
+
+const FALLBACK_RESTAURANTS = [
+  { "名稱": "一蘭拉麵 道頓堀店", "地區": "大阪・道頓堀", "類型": "拉麵", "價位": "¥1,500-2,000", "評分": "4.8", "Map連結": "https://maps.google.com/maps?q=一蘭拉麵+道頓堀", "特色": "獨立隔間・深夜也開" },
+  { "名稱": "蟹道楽 本店", "地區": "大阪・道頓堀", "類型": "螃蟹料理", "價位": "¥8,000+", "評分": "4.5", "Map連結": "https://maps.google.com/maps?q=蟹道楽+大阪", "特色": "需預約" },
+  { "名稱": "嵐山 竹仙", "地區": "京都・嵐山", "類型": "豆腐料理", "價位": "¥3,000-5,000", "評分": "4.6", "Map連結": "https://maps.google.com/maps?q=嵐山竹仙", "特色": "庭園景觀" },
+  { "名稱": "新宿思い出横丁", "地區": "東京・新宿", "類型": "居酒屋", "價位": "¥2,000-4,000", "評分": "4.2", "Map連結": "https://maps.google.com/maps?q=思い出横丁+新宿", "特色": "懷舊氣氛" },
+];
+
+const FALLBACK_SPOTS = [
+  { "名稱": "道頓堀", "地區": "大阪", "類型": "景點", "費用": "免費", "Map連結": "https://maps.google.com/maps?q=道頓堀", "特色": "固力果看板", "建議時間": "2小時" },
+  { "名稱": "松本清 心齋橋", "地區": "大阪・心齋橋", "類型": "購物", "費用": "依購物", "Map連結": "https://maps.google.com/maps?q=松本清+心斎橋", "特色": "藥妝免稅", "建議時間": "1-2小時" },
+  { "名稱": "伏見稻荷大社", "地區": "京都・伏見", "類型": "景點", "費用": "免費", "Map連結": "https://maps.google.com/maps?q=伏見稲荷大社", "特色": "千本鳥居", "建議時間": "2-3小時" },
+  { "名稱": "秋葉原電器街", "地區": "東京・秋葉原", "類型": "購物", "費用": "依購物", "Map連結": "https://maps.google.com/maps?q=秋葉原電気街", "特色": "電子・動漫", "建議時間": "2-3小時" },
+  { "名稱": "和服體驗 祇園", "地區": "京都・祇園", "類型": "體驗", "費用": "¥3,500起", "Map連結": "https://maps.google.com/maps?q=祇園+着物レンタル", "特色": "和服租借", "建議時間": "半天" },
+];
+
+const FALLBACK_PACKING = [
+  { "項目": "護照・簽證", "已打包": "否" }, { "項目": "換日圓", "已打包": "否" },
+  { "項目": "JR Pass", "已打包": "否" }, { "項目": "SUICA 西瓜卡", "已打包": "否" },
+  { "項目": "旅遊保險", "已打包": "否" }, { "項目": "備份藥品", "已打包": "否" },
+  { "項目": "充電器・轉接頭", "已打包": "否" }, { "項目": "換洗衣物", "已打包": "否" },
+];
+</script>
+</body>
+</html>
